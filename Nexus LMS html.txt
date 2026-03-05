@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Dynamic Theme Variables - Updated via JS on Login */
+        :root {
+            --color-primary: #3b82f6; 
+            --color-secondary: #1d4ed8;
+            --font-primary: 'Inter', sans-serif;
+            --sidebar-bg: var(--color-secondary); 
+            
+            /* Dynamic Contrast Variables */
+            --sidebar-text: #ffffff;
+            --sidebar-text-muted: rgba(255, 255, 255, 0.7);
+            --sidebar-border: rgba(255, 255, 255, 0.1);
+            --sidebar-hover: rgba(255, 255, 255, 0.1);
+            --sidebar-active-bg: rgba(0, 0, 0, 0.2);
+            --primary-btn-text: #ffffff;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            background-color: #f1f5f9;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+
+        /* Seamless UI Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        /* Custom Sleek Scrollbars */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(156, 163, 175, 0.4) transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+        
+        /* Make sidebar scrollbar dynamically match the theme */
+        .theme-sidebar {
+            scrollbar-color: var(--sidebar-border) transparent;
+        }
+        .theme-sidebar ::-webkit-scrollbar-thumb {
+            background: var(--sidebar-border);
+        }
+        .theme-sidebar ::-webkit-scrollbar-thumb:hover {
+            background: var(--sidebar-text-muted);
+        }
+
+        /* Artistic Dynamic Buttons */
+        .artistic-btn {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1), inset 0 2px 4px rgba(255,255,255,0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .artistic-btn:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15), inset 0 2px 4px rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .artistic-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* Theme Utilities */
+        .theme-bg-primary { background-color: var(--color-primary); }
+        .theme-text-primary { color: var(--color-primary); }
+        .theme-text-on-primary { color: var(--primary-btn-text); }
+        .theme-border-primary { border-color: var(--color-primary); }
+        
+        /* Shaded Sidebar */
+        .theme-sidebar { 
+            background: linear-gradient(170deg, var(--sidebar-bg) 0%, rgba(0,0,0,0.4) 200%);
+            background-color: var(--sidebar-bg);
+            box-shadow: 4px 0 30px rgba(0,0,0,0.05);
+        }
+        
+        /* Auto-adjusting Sidebar Classes */
+        .sidebar-text { color: var(--sidebar-text); text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .sidebar-text-muted { color: var(--sidebar-text-muted); }
+        .sidebar-border { border-color: var(--sidebar-border); }
+        .sidebar-hover:hover { background-color: var(--sidebar-hover); color: var(--sidebar-text); }
+        .sidebar-bg-active { background-color: var(--sidebar-active-bg); box-shadow: inset 0 2px 10px rgba(0,0,0,0.1); }
+
+        /* Multi-Week Scrollable Calendar */
+        .calendar-wrapper {
+            overflow-x: auto;
+            border-radius: 1rem;
+            border: 1px solid #e5e7eb;
+        }
+        .calendar-grid {
+            display: grid;
+            /* 21 columns for 3 weeks */
+            grid-template-columns: 80px repeat(21, minmax(140px, 1fr));
+            gap: 1px;
+            background-color: rgba(229, 231, 235, 0.5);
+            width: max-content;
+            min-width: 100%;
+        }
+        .calendar-cell {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+            min-height: 60px;
+            padding: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .calendar-cell:hover { background-color: #f8fafc; transform: scale(1.02); z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .calendar-header {
+            background-color: #f8fafc;
+            font-weight: 600;
+            text-align: center;
+            padding: 12px 8px;
+            position: relative;
+        }
+        .time-label {
+            background-color: #f8fafc;
+            text-align: right;
+            padding: 8px;
+            font-size: 0.8rem;
+            color: #6b7280;
+            /* Keeps the time column sticky on the left during horizontal scroll */
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            border-right: 1px solid #e5e7eb;
+        }
+        .header-spacer {
+            position: sticky;
+            left: 0;
+            z-index: 30;
+            background-color: #f8fafc;
+            border-right: 1px solid #e5e7eb;
+        }
+        
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal.active { display: flex; opacity: 1; }
+        .modal-content {
+            transform: scale(0.95) translateY(10px);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal.active .modal-content { transform: scale(1) translateY(0); }
+
+        /* Abstract Login Background */
+        .login-bg {
+            background: radial-gradient(circle at top left, var(--color-primary), transparent 70%),
+                        radial-gradient(circle at bottom right, var(--color-secondary), transparent 70%),
+                        #f1f5f9;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="fixed inset-0 flex items-center justify-center z-50 login-bg">
+        <div class="glass-panel p-10 rounded-3xl w-[420px] max-w-full relative overflow-hidden">
+            <div class="text-center mb-8 relative z-10">
+                <div class="mx-auto h-16 w-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg mb-6 transform rotate-3">
+                    <i data-lucide="book-open" class="h-8 w-8 text-white -rotate-3"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">Nexus LMS</h1>
+                <p class="text-sm text-gray-500 mt-2 font-medium">Welcome back to your workspace</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)" class="relative z-10">
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
+                    <input type="text" id="username" class="w-full px-4 py-3 bg-white/60 border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all shadow-sm" required>
+                </div>
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 bg-white/60 border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all shadow-sm" required>
+                </div>
+                <button type="submit" class="w-full artistic-btn text-white font-bold py-3.5 rounded-xl flex items-center justify-center text-lg">
+                    Login securely
+                </button>
+                <div id="login-error" class="text-red-500 text-sm mt-4 hidden text-center bg-red-50 p-3 rounded-lg border border-red-100 font-medium">Invalid credentials.</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP LAYOUT -->
+    <div id="app-layout" class="hidden w-full h-full flex">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-72 theme-sidebar sidebar-text flex flex-col transition-all duration-300 relative z-20">
+            <div class="p-8 flex items-center space-x-4 border-b sidebar-border">
+                <div id="tenant-logo" class="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-gray-900 font-extrabold shadow-lg text-lg transform transition hover:scale-105">
+                    N
+                </div>
+                <h2 id="tenant-name" class="text-xl font-bold truncate tracking-tight">Nexus LMS</h2>
+            </div>
+            
+            <div class="p-6 flex items-center space-x-4 border-b sidebar-border sidebar-bg-active">
+                <div class="h-12 w-12 rounded-full border sidebar-border flex items-center justify-center bg-white bg-opacity-10 backdrop-blur-sm shadow-inner">
+                    <i data-lucide="user" class="h-6 w-6 sidebar-text"></i>
+                </div>
+                <div>
+                    <p id="user-display-name" class="text-sm font-bold sidebar-text">User Name</p>
+                    <p id="user-role-badge" class="text-xs sidebar-text-muted capitalize font-medium mt-0.5">Role</p>
+                </div>
+            </div>
+
+            <nav id="sidebar-nav" class="flex-1 p-5 space-y-2 overflow-y-auto font-medium">
+                <!-- Navigation items injected via JS -->
+            </nav>
+
+            <div class="p-5 border-t sidebar-border space-y-2">
+                <button onclick="openChangePasswordModal()" class="flex items-center space-x-3 sidebar-text-muted w-full px-4 py-3 rounded-xl transition sidebar-hover font-medium">
+                    <i data-lucide="lock" class="h-5 w-5"></i>
+                    <span class="sidebar-text">Change Password</span>
+                </button>
+                <button onclick="handleLogout()" class="flex items-center space-x-3 sidebar-text-muted w-full px-4 py-3 rounded-xl transition sidebar-hover font-medium">
+                    <i data-lucide="log-out" class="h-5 w-5"></i>
+                    <span class="sidebar-text">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative z-10">
+            <header class="glass-panel h-20 flex items-center justify-between px-10 z-10 shrink-0 border-b border-gray-200 shadow-sm sticky top-0">
+                <div class="flex items-center space-x-4">
+                    <h2 id="page-title" class="text-2xl font-extrabold text-gray-800 tracking-tight">Dashboard</h2>
+                    <button onclick="syncData()" title="Sync from Database" class="p-2 text-gray-400 hover:text-blue-500 transition-colors bg-white/50 rounded-lg border border-gray-100 shadow-sm">
+                        <i id="sync-icon" data-lucide="rotate-cw" class="h-5 w-5"></i>
+                    </button>
+                </div>
+                <div class="flex items-center space-x-4 text-sm font-medium">
+                    <span id="header-date" class="text-gray-500 bg-white/60 px-4 py-2 rounded-full shadow-sm border border-gray-100"></span>
+                </div>
+            </header>
+            
+            <div id="content-area" class="flex-1 overflow-y-auto p-10 relative">
+                <!-- Dynamic Content injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- Change Password Modal -->
+    <div id="change-password-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[400px] p-8 modal-content shadow-2xl relative overflow-hidden">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span>Change Password</span>
+                <button onclick="closeModal('change-password-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <form onsubmit="submitChangePassword(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Current Password</label>
+                    <input type="password" id="cp-old" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">New Password</label>
+                    <input type="password" id="cp-new" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm" required>
+                </div>
+                <button id="btn-submit-cp" type="submit" class="w-full artistic-btn theme-text-on-primary font-bold py-3.5 rounded-xl transition flex justify-center items-center text-lg">
+                    Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div id="reset-password-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[400px] p-8 modal-content shadow-2xl relative overflow-hidden">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span>Reset User Password</span>
+                <button onclick="closeModal('reset-password-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <form onsubmit="submitResetPassword(event)">
+                <input type="hidden" id="rp-user-id">
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Assign New Password</label>
+                    <input type="text" id="rp-new" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm" required>
+                </div>
+                <button id="btn-submit-rp" type="submit" class="w-full bg-gradient-to-br from-yellow-400 to-yellow-600 text-white font-bold py-3.5 rounded-xl transition flex justify-center items-center text-lg shadow-lg">
+                    Force Reset Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete User Confirmation Modal -->
+    <div id="delete-user-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[400px] p-8 modal-content shadow-2xl text-center">
+            <input type="hidden" id="delete-user-id">
+            <div class="mx-auto h-16 w-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-6 border border-red-200">
+                <i data-lucide="alert-triangle" class="h-8 w-8"></i>
+            </div>
+            <h3 class="text-2xl font-extrabold mb-3 text-gray-800">Delete User?</h3>
+            <p class="text-gray-500 mb-8 text-sm font-medium">Are you sure? This action cannot be undone.</p>
+            <div class="flex justify-center space-x-4">
+                <button type="button" onclick="closeModal('delete-user-modal')" class="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl font-bold transition hover:bg-gray-50 shadow-sm">Cancel</button>
+                <button type="button" id="btn-confirm-delete" onclick="confirmDeleteUser()" class="flex-1 px-4 py-3 bg-gradient-to-br from-red-500 to-red-600 text-white font-bold rounded-xl transition shadow-lg hover:-translate-y-0.5">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[450px] p-8 modal-content shadow-2xl relative overflow-hidden">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span id="modal-title">Book Session</span>
+                <button onclick="closeModal('booking-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <div id="booking-form-content"></div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[450px] p-8 modal-content shadow-2xl">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span>Log Payment</span>
+                <button onclick="closeModal('payment-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Amount</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 font-bold">$</span>
+                    <input type="number" id="payment-amount" class="w-full pl-8 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium text-lg">
+                </div>
+            </div>
+            <button id="btn-submit-payment" onclick="submitPayment()" class="w-full artistic-btn theme-text-on-primary font-bold py-3.5 rounded-xl transition flex justify-center items-center text-lg">
+                Save Payment
+            </button>
+        </div>
+    </div>
+
+    <!-- User Management Modal -->
+    <div id="user-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[550px] max-h-[90vh] overflow-y-auto p-8 modal-content shadow-2xl">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span id="user-modal-title">Add New User</span>
+                <button type="button" onclick="closeModal('user-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <form id="add-user-form" onsubmit="submitUser(event)">
+                <input type="hidden" id="edit-user-id">
+                <div class="grid grid-cols-2 gap-5 mb-5">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                        <input type="text" id="new-user-name" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
+                        <input type="text" id="new-user-username" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1" id="new-user-password-group">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                        <input type="text" id="new-user-password" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Phone</label>
+                        <input type="text" id="new-user-phone" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Role</label>
+                        <select id="new-user-role" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium" onchange="toggleStudentFields()" required>
+                            <option value="student">Student</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="employee">Employee</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="student-specific-fields" class="border-t border-gray-200 pt-5 mt-3">
+                    <h4 class="text-sm font-extrabold text-gray-800 mb-4 tracking-wide uppercase">Student Settings</h4>
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Assign Teacher</label>
+                        <select id="new-user-teacher" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none shadow-sm font-medium">
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-2 uppercase">Lecture ($)</label>
+                            <input type="number" id="rate-lecture" value="50" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-center">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-2 uppercase">Practice ($)</label>
+                            <input type="number" id="rate-practice" value="30" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-center">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-2 uppercase">Special ($)</label>
+                            <input type="number" id="rate-special" value="100" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-center">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-user" class="w-full artistic-btn theme-text-on-primary font-bold py-3.5 rounded-xl transition mt-6 flex justify-center items-center text-lg">
+                    Save User
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tenant Modal -->
+    <div id="tenant-modal" class="modal">
+        <div class="glass-panel rounded-3xl w-[650px] max-h-[90vh] overflow-y-auto p-8 modal-content shadow-2xl">
+            <h3 class="text-xl font-extrabold mb-6 flex justify-between items-center text-gray-800">
+                <span id="tenant-modal-title">Register Business & Owner</span>
+                <button type="button" onclick="closeModal('tenant-modal')" class="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition"><i data-lucide="x" class="h-5 w-5"></i></button>
+            </h3>
+            <form id="add-tenant-form" onsubmit="submitTenant(event)">
+                <input type="hidden" id="edit-tenant-id">
+                <input type="hidden" id="edit-owner-id">
+                <div class="grid grid-cols-2 gap-5 mb-8">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Business Name</label>
+                        <input type="text" id="new-tenant-name" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl shadow-sm" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Logo Text</label>
+                        <input type="text" id="new-tenant-logo" maxlength="2" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-center font-bold" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Primary Color</label>
+                        <input type="color" id="new-tenant-primary" value="#3b82f6" class="w-full h-12 rounded-xl">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Secondary Color</label>
+                        <input type="color" id="new-tenant-secondary" value="#1d4ed8" class="w-full h-12 rounded-xl">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Font Family</label>
+                        <select id="new-tenant-font" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                            <option value="Inter">Inter (Default)</option>
+                            <option value="Roboto">Roboto</option>
+                            <option value="Open Sans">Open Sans</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h4 class="text-xs font-extrabold text-gray-500 mb-4 tracking-wider uppercase border-b border-gray-200 pb-2">Owner Account</h4>
+                <div class="grid grid-cols-2 gap-5 mb-4">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Owner Name</label>
+                        <input type="text" id="new-tenant-owner-name" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Owner Phone</label>
+                        <input type="text" id="new-tenant-owner-phone" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
+                        <input type="text" id="new-tenant-username" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl" required>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1" id="new-tenant-password-group">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                        <input type="text" id="new-tenant-password" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-tenant" class="w-full artistic-btn theme-text-on-primary font-bold py-3.5 rounded-xl transition mt-8 flex justify-center items-center text-lg">
+                    Save Business
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- BACKEND CONNECTION -->
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbxpjOWADYMZd6T7IKm9TI5dXn1A_0wVfCOwWO0a-oSnp7yH2zqQuVpFrhUwFiLdprkj/exec"; 
+
+        async function apiCall(action, payload = {}) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: action, payload: payload })
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error || "Unknown server error");
+                return data.result;
+            } catch (error) {
+                console.error(`API Error [${action}]:`, error);
+                throw error;
+            }
+        }
+
+        const Server = {
+            login: (username, password) => apiCall('login', { username, password }),
+            getBookings: (tenantId) => apiCall('getBookings', { tenantId }),
+            getUsersByTenant: (tenantId) => apiCall('getUsersByTenant', { tenantId }),
+            getPayments: (tenantId) => apiCall('getPayments', { tenantId }),
+            addBooking: (bookingData) => apiCall('addBooking', { bookingData }),
+            updateBookingStatus: (bookingId, status) => apiCall('updateBookingStatus', { bookingId, status }),
+            addPayment: (paymentData) => apiCall('addPayment', { paymentData }),
+            addUser: (userData) => apiCall('addUser', { userData }),
+            updateUser: (userId, userData) => apiCall('updateUser', { userId, userData }),
+            deleteUser: (userId) => apiCall('deleteUser', { userId }),
+            resetPassword: (userId, newPassword) => apiCall('resetPassword', { userId, newPassword }),
+            changePassword: (userId, oldPassword, newPassword) => apiCall('changePassword', { userId, oldPassword, newPassword }),
+            getTenants: () => apiCall('getTenants', {}),
+            addTenant: (tenantData) => apiCall('addTenant', { tenantData }),
+            updateTenant: (tenantId, tenantData) => apiCall('updateTenant', { tenantId, tenantData }),
+            deleteTenant: (tenantId) => apiCall('deleteTenant', { tenantId }),
+            getResources: (tenantId) => apiCall('getResources', { tenantId }),
+            addResource: (resourceData) => apiCall('addResource', { resourceData }),
+            deleteResource: (resourceId) => apiCall('deleteResource', { resourceId }),
+            getInitialData: (tenantId) => apiCall('getInitialData', { tenantId })
+        };
+
+        function getYesterday() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1); 
+            return d;
+        }
+
+        // Global smart role parser
+        function getSmartRole(roleStr) {
+            let raw = (roleStr || '').toLowerCase().trim();
+            if (raw.includes('owner')) return 'owner';
+            if (raw.includes('admin')) return 'superadmin';
+            if (raw.includes('teach')) return 'teacher';
+            if (raw.includes('emp')) return 'employee';
+            if (raw.includes('stud')) return 'student';
+            return raw;
+        }
+
+        let AppState = {
+            currentUser: null,
+            currentTenant: null,
+            bookings: [],
+            users: [],
+            payments: [],
+            resources: [],
+            tenants: [],
+            currentStartDate: getYesterday(),
+            selectedStudentForPayment: null,
+            calendarView: 'week',
+            calendarCurrentDate: new Date()
+        };
+
+        let currentRenderId = 0;
+        let currentViewId = null;
+
+        lucide.createIcons();
+        document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        function getContrastYIQ(hexcolor){
+            if(!hexcolor) return 'light'; 
+            hexcolor = hexcolor.replace("#", "");
+            if(hexcolor.length === 3) hexcolor = hexcolor.split('').map(c => c+c).join('');
+            var r = parseInt(hexcolor.substr(0,2),16);
+            var g = parseInt(hexcolor.substr(2,2),16);
+            var b = parseInt(hexcolor.substr(4,2),16);
+            return (((r*299)+(g*587)+(b*114))/1000 >= 128) ? 'dark' : 'light';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalBtnHtml = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5 mr-2"></i> Authenticating...`;
+            btn.disabled = true;
+            lucide.createIcons();
+            
+            try {
+                const response = await Server.login(document.getElementById('username').value, document.getElementById('password').value);
+                AppState.currentUser = response.user;
+                AppState.currentTenant = response.tenant;
+                applyTheme();
+                initApp();
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-layout').classList.remove('hidden');
+            } catch (err) {
+                document.getElementById('login-error').classList.remove('hidden');
+            } finally {
+                btn.innerHTML = originalBtnHtml;
+                btn.disabled = false;
+            }
+        }
+
+        function handleLogout() {
+            AppState = { currentUser: null, currentTenant: null, bookings: [], users: [], payments: [], resources: [], tenants: [], currentStartDate: getYesterday(), selectedStudentForPayment: null, calendarView: 'week', calendarCurrentDate: new Date() };
+            document.getElementById('app-layout').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+        }
+
+        async function syncData() {
+            const syncIcon = document.getElementById('sync-icon');
+            if(syncIcon) syncIcon.classList.add('animate-spin');
+
+            try {
+                if (AppState.currentTenant) {
+                    const data = await Server.getInitialData(AppState.currentTenant.id);
+                    AppState.bookings  = data.bookings  || [];
+                    AppState.users     = data.users     || [];
+                    AppState.payments  = data.payments  || [];
+                    AppState.resources = data.resources || [];
+                    if(currentViewId) switchView(currentViewId, document.querySelector('#sidebar-nav button.artistic-btn'));
+                } else {
+                    try { AppState.tenants = await Server.getTenants(); } catch(e) { console.error("Tenants:", e); AppState.tenants = []; }
+                    if(currentViewId) switchView(currentViewId, document.querySelector('#sidebar-nav button.artistic-btn'));
+                }
+            } catch(e) {
+                console.error("syncData failed:", e);
+            } finally {
+                if(syncIcon) syncIcon.classList.remove('animate-spin');
+            }
+        }
+
+        function applyTheme() {
+            const root = document.documentElement;
+            let secColor = AppState.currentTenant?.branding.secondary || '#1d4ed8';
+            let priColor = AppState.currentTenant?.branding.primary || '#3b82f6';
+            root.style.setProperty('--color-primary', priColor);
+            root.style.setProperty('--color-secondary', secColor);
+            root.style.setProperty('--sidebar-bg', secColor);
+            
+            if (AppState.currentTenant) {
+                document.getElementById('tenant-name').textContent = AppState.currentTenant.name;
+                document.getElementById('tenant-logo').textContent = AppState.currentTenant.logoText;
+                document.getElementById('tenant-logo').style.color = priColor;
+            } else {
+                root.style.setProperty('--sidebar-bg', '#1f2937');
+                document.getElementById('tenant-name').textContent = "System Admin";
+            }
+
+            const textMode = getContrastYIQ(AppState.currentTenant ? secColor : '#1f2937');
+            if (textMode === 'dark') { 
+                root.style.setProperty('--sidebar-text', '#111827'); 
+                root.style.setProperty('--sidebar-text-muted', '#4b5563'); 
+                root.style.setProperty('--sidebar-border', 'rgba(0, 0, 0, 0.1)');
+                root.style.setProperty('--sidebar-hover', 'rgba(0, 0, 0, 0.05)');
+                root.style.setProperty('--sidebar-active-bg', 'rgba(0, 0, 0, 0.05)');
+            } else { 
+                root.style.setProperty('--sidebar-text', '#ffffff');
+                root.style.setProperty('--sidebar-text-muted', 'rgba(255, 255, 255, 0.7)');
+                root.style.setProperty('--sidebar-border', 'rgba(255, 255, 255, 0.1)');
+                root.style.setProperty('--sidebar-hover', 'rgba(255, 255, 255, 0.1)');
+                root.style.setProperty('--sidebar-active-bg', 'rgba(0, 0, 0, 0.2)');
+            }
+            root.style.setProperty('--primary-btn-text', getContrastYIQ(priColor) === 'dark' ? '#111827' : '#ffffff');
+            
+            const cleanRole = getSmartRole(AppState.currentUser.role);
+            document.getElementById('user-display-name').textContent = AppState.currentUser.name;
+            document.getElementById('user-role-badge').textContent = cleanRole;
+        }
+
+        const NavConfig = {
+            superadmin: [ { id: 'nav-tenants', label: 'Tenants', icon: 'building', view: 'view-tenants' } ],
+            owner: [
+                { id: 'nav-cal', label: 'Calendar & Bookings', icon: 'calendar', view: 'view-calendar' },
+                { id: 'nav-ledger', label: 'Financial Ledger', icon: 'dollar-sign', view: 'view-ledger' },
+                { id: 'nav-users', label: 'Manage Users', icon: 'users', view: 'view-users' },
+                { id: 'nav-kb', label: 'Knowledge Base', icon: 'book-open', view: 'view-kb' }
+            ],
+            teacher: [
+                { id: 'nav-cal', label: 'My Calendar', icon: 'calendar', view: 'view-calendar' },
+                { id: 'nav-students', label: 'My Students', icon: 'users', view: 'view-users' },
+                { id: 'nav-ledger', label: 'Student Ledger', icon: 'dollar-sign', view: 'view-ledger' },
+                { id: 'nav-kb', label: 'Knowledge Base', icon: 'book-open', view: 'view-kb' }
+            ],
+            employee: [
+                { id: 'nav-cal', label: 'All Bookings', icon: 'calendar', view: 'view-calendar' },
+                { id: 'nav-ledger', label: 'Financial Ledger', icon: 'dollar-sign', view: 'view-ledger' },
+                { id: 'nav-users', label: 'User Directory', icon: 'users', view: 'view-users' }
+            ],
+            student: [
+                { id: 'nav-cal', label: 'Book a Class', icon: 'calendar-plus', view: 'view-calendar' },
+                { id: 'nav-ledger', label: 'My Payments', icon: 'credit-card', view: 'view-ledger' },
+                { id: 'nav-kb', label: 'Knowledge Base', icon: 'book-open', view: 'view-kb' }
+            ]
+        };
+
+        async function initApp() {
+            const role = getSmartRole(AppState.currentUser.role);
+            const navItems = NavConfig[role] || [];
+            
+            const navContainer = document.getElementById('sidebar-nav');
+            navContainer.innerHTML = '';
+
+            if (navItems.length === 0) {
+                console.error("Unrecognized role mapped to empty state:", role, AppState.currentUser);
+                navContainer.innerHTML = `<p class="p-4 text-sm text-red-300">Error: Role '${AppState.currentUser.role}' has no permissions setup.</p>`;
+            }
+
+            navItems.forEach((item, index) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl text-left transition-all duration-300 font-medium ${index === 0 ? 'artistic-btn theme-text-on-primary shadow-lg' : 'sidebar-text-muted sidebar-hover hover:pl-5'}`;
+                btn.innerHTML = `<i data-lucide="${item.icon}" class="h-5 w-5"></i> <span>${item.label}</span>`;
+                btn.onclick = () => switchView(item.view, btn);
+                navContainer.appendChild(btn);
+            });
+            lucide.createIcons();
+            
+            if (navItems.length > 0) {
+                currentViewId = navItems[0].view;
+            }
+            
+            await syncData();
+            
+            if (navItems.length > 0 && currentViewId) {
+                switchView(currentViewId, navContainer.firstElementChild);
+            }
+        }
+
+        function switchView(viewId, activeBtn) {
+            currentViewId = viewId;
+            const myRenderId = ++currentRenderId; 
+            const navBtns = document.getElementById('sidebar-nav').children;
+            for(let btn of navBtns) btn.className = 'w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl text-left transition-all duration-300 font-medium sidebar-text-muted sidebar-hover hover:pl-5';
+            if(activeBtn) activeBtn.className = 'w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl text-left transition-all duration-300 font-medium artistic-btn theme-text-on-primary shadow-lg';
+            
+            const contentArea = document.getElementById('content-area');
+            const cleanRole = getSmartRole(AppState.currentUser.role);
+
+            if(viewId === 'view-calendar') document.getElementById('page-title').textContent = "Booking Calendar";
+            else if(viewId === 'view-users') document.getElementById('page-title').textContent = "User Directory";
+            else if(viewId === 'view-ledger') document.getElementById('page-title').textContent = cleanRole === 'student' ? "My Payments" : "Financial Ledger";
+            else if(viewId === 'view-tenants') document.getElementById('page-title').textContent = "Tenant Management";
+            else if(viewId === 'view-kb') document.getElementById('page-title').textContent = "Knowledge Base";
+
+            try {
+                if(viewId === 'view-calendar') renderCalendarView(contentArea, myRenderId);
+                else if(viewId === 'view-users') renderUsersView(contentArea, myRenderId);
+                else if(viewId === 'view-ledger') renderLedgerView(contentArea, myRenderId);
+                else if(viewId === 'view-tenants') renderTenantsView(contentArea, myRenderId);
+                else if(viewId === 'view-kb') renderKnowledgeBaseView(contentArea, myRenderId);
+                lucide.createIcons();
+            } catch (err) {
+                contentArea.innerHTML = `<div class="glass-panel p-8 rounded-2xl text-red-600 font-medium shadow-sm animate-fade-in">Error loading view: ${err.message}</div>`;
+            }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function openChangePasswordModal() { 
+            document.getElementById('cp-old').value = ''; document.getElementById('cp-new').value = '';
+            document.getElementById('change-password-modal').classList.add('active'); 
+        }
+
+        async function submitChangePassword(e) {
+            e.preventDefault();
+            try {
+                await Server.changePassword(AppState.currentUser.id, document.getElementById('cp-old').value, document.getElementById('cp-new').value);
+                alert("Password updated!"); closeModal('change-password-modal');
+            } catch(err) { alert(err.message); }
+        }
+
+        function formatTime(hour) {
+            return `${hour.toString().padStart(2, '0')}:00`;
+        }
+
+        // --- Calendar Helper Fns ---
+        function parseDateStr(dateVal) {
+            if (!dateVal) return '';
+            let dString = String(dateVal).trim();
+            if (dString.includes('T')) {
+                const dObj = new Date(dString);
+                return `${dObj.getFullYear()}-${String(dObj.getMonth()+1).padStart(2,'0')}-${String(dObj.getDate()).padStart(2,'0')}`;
+            }
+            const dObj = new Date(dString);
+            if (!isNaN(dObj.getTime())) {
+                return `${dObj.getFullYear()}-${String(dObj.getMonth()+1).padStart(2,'0')}-${String(dObj.getDate()).padStart(2,'0')}`;
+            }
+            return dString;
+        }
+
+        function parseTimeStr(timeVal) {
+            if (!timeVal) return '';
+            let tString = String(timeVal).trim().toLowerCase();
+            if (tString.includes('T') || tString.length > 8) {
+                const tObj = new Date(timeVal);
+                if (!isNaN(tObj.getTime())) return `${String(tObj.getHours()).padStart(2,'0')}:00`;
+            }
+            let isPM = tString.includes('pm');
+            let isAM = tString.includes('am');
+            let hourStr = tString.replace(/am|pm/g,'').trim().split(':')[0];
+            let hourInt = parseInt(hourStr, 10);
+            if (isPM && hourInt < 12) hourInt += 12;
+            if (isAM && hourInt === 12) hourInt = 0;
+            if (!isNaN(hourInt)) return `${String(hourInt).padStart(2,'0')}:00`;
+            return tString;
+        }
+
+        function renderCalendarView(container, myRenderId) {
+            if (myRenderId && myRenderId !== currentRenderId) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            const view = AppState.calendarView || 'week';
+
+            const userMap = {};
+            (AppState.users || []).forEach(u => userMap[u.id] = u);
+
+            // Build bySlot and byDate maps
+            const bySlot = {};
+            const byDate = {};
+            (AppState.bookings || []).forEach(b => {
+                let isVisible = true;
+                if (role === 'student') {
+                    isVisible = b.studentId === AppState.currentUser.id || (b.teacherId === AppState.currentUser.teacherId && b.type === 'blocked');
+                } else if (role === 'teacher') {
+                    isVisible = b.teacherId === AppState.currentUser.id;
+                }
+                if (!isVisible) return;
+                const bDateStr = parseDateStr(b.date);
+                const bTimeStr = parseTimeStr(b.time);
+                const slotKey = `${bDateStr}_${bTimeStr}`;
+                if (!bySlot[slotKey]) bySlot[slotKey] = [];
+                bySlot[slotKey].push(b);
+                if (!byDate[bDateStr]) byDate[bDateStr] = [];
+                byDate[bDateStr].push(b);
+            });
+
+            // Build nav header
+            const viewBtns = ['day','week','biweekly','month'].map(v => {
+                const label = v === 'biweekly' ? '2 Weeks' : v.charAt(0).toUpperCase() + v.slice(1);
+                const active = view === v ? 'artistic-btn text-white' : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200';
+                return `<button onclick="setCalendarView('${v}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${active}">${label}</button>`;
+            }).join('');
+
+            const navHeader = `
+                <div class="animate-fade-in">
+                <div class="flex flex-wrap gap-3 items-center mb-6">
+                    <div class="flex items-center gap-2">
+                        <button onclick="navigateCalendar(-1)" class="p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition shadow-sm" title="Previous"><i data-lucide="chevron-left" class="h-4 w-4 text-gray-600"></i></button>
+                        <button onclick="goToToday()" class="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition shadow-sm">Today</button>
+                        <button onclick="navigateCalendar(1)" class="p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition shadow-sm" title="Next"><i data-lucide="chevron-right" class="h-4 w-4 text-gray-600"></i></button>
+                    </div>
+                    <span id="cal-range-label" class="font-extrabold text-lg text-gray-800 tracking-tight flex-1"></span>
+                    <div class="flex gap-1 bg-gray-100 p-1 rounded-xl">${viewBtns}</div>
+                </div>
+            `;
+
+            if (view === 'month') {
+                renderMonthGrid(container, myRenderId, navHeader, byDate, userMap);
+            } else {
+                renderTimeGrid(container, myRenderId, view, navHeader, bySlot, userMap);
+            }
+        }
+
+        function renderTimeGrid(container, myRenderId, view, navHeader, bySlot, userMap) {
+            if (myRenderId && myRenderId !== currentRenderId) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            const base = new Date(AppState.calendarCurrentDate);
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+            let startDate, numDays;
+            if (view === 'day') {
+                startDate = new Date(base);
+                startDate.setHours(0,0,0,0);
+                numDays = 1;
+            } else if (view === 'week') {
+                startDate = new Date(base);
+                startDate.setHours(0,0,0,0);
+                // Monday of the week
+                const dow = startDate.getDay();
+                const diff = dow === 0 ? -6 : 1 - dow;
+                startDate.setDate(startDate.getDate() + diff);
+                numDays = 7;
+            } else { // biweekly
+                startDate = new Date(base);
+                startDate.setHours(0,0,0,0);
+                const dow = startDate.getDay();
+                const diff = dow === 0 ? -6 : 1 - dow;
+                startDate.setDate(startDate.getDate() + diff);
+                numDays = 14;
+            }
+
+            const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            const datesInfo = [];
+            for (let i = 0; i < numDays; i++) {
+                const d = new Date(startDate);
+                d.setDate(d.getDate() + i);
+                const dStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                datesInfo.push({
+                    obj: d,
+                    dateStr: dStr,
+                    dayName: dayNames[d.getDay()],
+                    isToday: dStr === todayStr,
+                    isPast: d < today
+                });
+            }
+
+            // Range label
+            const endDate = datesInfo[numDays - 1].obj;
+            const rangeLabel = numDays === 1
+                ? startDate.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'})
+                : `${startDate.toLocaleDateString('en-US', {month:'short', day:'numeric'})} – ${endDate.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}`;
+
+            // Grid cols: 1 time col + numDays day cols
+            const gridCols = `60px repeat(${numDays}, minmax(90px, 1fr))`;
+
+            let html = navHeader;
+            html += `<div class="overflow-x-auto rounded-2xl shadow-lg border border-gray-200/60 bg-white" id="cal-scroll-x">
+                <div style="display:grid; grid-template-columns:${gridCols}; min-width:${60 + numDays * 90}px;">
+                    <div class="sticky top-0 z-20 bg-gray-50/90 backdrop-blur border-b border-r border-gray-200 px-2 py-3 text-gray-400 uppercase tracking-widest text-[10px] font-bold">Time</div>`;
+
+            let todayColIndex = -1;
+            datesInfo.forEach((dInfo, i) => {
+                const isWeekDivider = (view === 'biweekly' && i === 7);
+                const borderClass = isWeekDivider ? 'border-l-4 border-l-blue-200 border-b border-r border-gray-200' : 'border-b border-r border-gray-200';
+                const colId = dInfo.isToday ? `cal-today-col` : '';
+                if (dInfo.isToday) todayColIndex = i;
+                html += `<div id="${colId}" class="sticky top-0 z-20 backdrop-blur px-2 py-3 text-center text-xs font-bold ${borderClass} ${dInfo.isToday ? 'theme-text-primary bg-blue-50/80 shadow-[inset_0_4px_0_var(--color-primary)]' : 'bg-gray-50/90 text-gray-600'}">
+                    ${dInfo.dayName}<br><span class="text-sm font-black ${dInfo.isToday ? '' : 'text-gray-400'} mt-0.5 block">${dInfo.obj.getDate()}/${dInfo.obj.getMonth()+1}</span>
+                </div>`;
+            });
+
+            const currentHour = new Date().getHours();
+            for (let hour = 9; hour <= 18; hour++) {
+                const timeStr = formatTime(hour);
+                const isCurrentHour = hour === currentHour;
+                html += `<div id="hr-${hour}" class="time-label border-b border-r border-gray-200 text-[11px] font-semibold text-gray-400 px-2 py-3 text-right${isCurrentHour ? ' bg-blue-50/50 text-blue-500' : ''}">${timeStr}</div>`;
+
+                for (let i = 0; i < numDays; i++) {
+                    const dInfo = datesInfo[i];
+                    const slotKey = `${dInfo.dateStr}_${timeStr}`;
+                    const slotBookings = bySlot[slotKey] || [];
+                    const isPast = dInfo.isPast || (dInfo.isToday && hour < currentHour);
+                    const isWeekDivider = (view === 'biweekly' && i === 7);
+                    const borderClass = isWeekDivider ? 'border-l-4 border-l-blue-200 border-b border-r border-gray-200' : 'border-b border-r border-gray-200';
+
+                    let cellContent = '';
+                    slotBookings.forEach(b => {
+                        let color = 'bg-yellow-50 text-yellow-800 border-yellow-200 shadow-sm';
+                        if (b.status === 'confirmed') color = 'bg-green-50 text-green-800 border-green-200 shadow-sm';
+                        if (b.status === 'completed' || b.type === 'blocked') color = 'bg-gray-100 text-gray-600 border-gray-200 opacity-80';
+                        if (b.status === 'rejected') color = 'bg-red-50 text-red-800 border-red-200 shadow-sm';
+                        if (b.status === 'cancelled') color = 'bg-red-50 text-red-400 border-red-100 opacity-60 line-through';
+                        let title = b.type;
+                        if (b.studentId && getSmartRole(AppState.currentUser.role) !== 'student') {
+                            const student = userMap[b.studentId];
+                            if (student) title += ` – ${student.name}`;
+                        }
+                        cellContent += `<div onclick="openBookingDetails('${b.id}', event)" class="text-[10px] p-1.5 mb-1 border rounded-lg capitalize cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md ${color}">
+                            ${title}<span class="block mt-0.5 opacity-70 text-[9px] uppercase font-black tracking-wider">${b.status}</span>
+                        </div>`;
+                    });
+
+                    if (!isPast && slotBookings.length === 0) {
+                        cellContent = `<div class="group w-full h-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 text-lg select-none">+</div>`;
+                    }
+
+                    const pastClass = isPast ? 'opacity-60 bg-gray-50/40' : '';
+                    const clickAttr = isPast ? '' : `onclick="initiateBooking('${dInfo.dateStr}', '${timeStr}')"`;
+                    html += `<div class="group min-h-[52px] p-1 ${borderClass} ${pastClass}" ${clickAttr}>${cellContent}</div>`;
+                }
+            }
+
+            html += `</div></div></div>`;
+            container.innerHTML = html;
+            document.getElementById('cal-range-label').textContent = rangeLabel;
+
+            requestAnimationFrame(() => {
+                const contentArea = document.getElementById('content-area');
+                const hrEl = document.getElementById(`hr-${currentHour}`);
+                if (hrEl && contentArea) {
+                    contentArea.scrollTop = hrEl.offsetTop - 120;
+                }
+                const todayCol = document.getElementById('cal-today-col');
+                const scrollEl = document.getElementById('cal-scroll-x');
+                if (todayCol && scrollEl) {
+                    scrollEl.scrollLeft = todayCol.offsetLeft - 80;
+                }
+            });
+        }
+
+        function renderMonthGrid(container, myRenderId, navHeader, byDate, userMap) {
+            if (myRenderId && myRenderId !== currentRenderId) return;
+            const base = new Date(AppState.calendarCurrentDate);
+            const year = base.getFullYear();
+            const month = base.getMonth();
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+            const firstOfMonth = new Date(year, month, 1);
+            const dow = firstOfMonth.getDay();
+            const gridStart = new Date(firstOfMonth);
+            gridStart.setDate(gridStart.getDate() - (dow === 0 ? 6 : dow - 1));
+
+            const rangeLabel = firstOfMonth.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+            const dayHeaders = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d =>
+                `<div class="text-center text-xs font-bold text-gray-400 uppercase tracking-wider py-2 border-b border-gray-200">${d}</div>`
+            ).join('');
+
+            let cells = '';
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(gridStart);
+                d.setDate(d.getDate() + i);
+                const dStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                const isThisMonth = d.getMonth() === month;
+                const isToday = dStr === todayStr;
+                const isPast = d < today;
+                const dayBookings = byDate[dStr] || [];
+
+                const dimClass = !isThisMonth ? 'opacity-40' : isPast ? 'opacity-50' : '';
+                const clickAttr = isPast || !isThisMonth ? '' : `onclick="initiateBooking('${dStr}', '09:00')"`;
+                const cursorClass = isPast || !isThisMonth ? '' : 'cursor-pointer hover:bg-blue-50/40 transition-colors';
+
+                let pills = '';
+                dayBookings.slice(0, 3).forEach(b => {
+                    let color = 'bg-yellow-200 text-yellow-800';
+                    if (b.status === 'confirmed') color = 'bg-green-200 text-green-800';
+                    if (b.status === 'completed' || b.type === 'blocked') color = 'bg-gray-200 text-gray-600';
+                    if (b.status === 'rejected') color = 'bg-red-200 text-red-700';
+                    if (b.status === 'cancelled') color = 'bg-red-100 text-red-400 line-through opacity-70';
+                    let label = b.type;
+                    if (b.studentId && getSmartRole(AppState.currentUser.role) !== 'student') {
+                        const s = userMap[b.studentId];
+                        if (s) label = s.name.split(' ')[0];
+                    }
+                    pills += `<div onclick="openBookingDetails('${b.id}', event)" class="text-[9px] px-1 py-0.5 rounded font-bold truncate ${color} cursor-pointer">${label}</div>`;
+                });
+                if (dayBookings.length > 3) pills += `<div class="text-[9px] text-gray-400 font-bold">+${dayBookings.length - 3} more</div>`;
+
+                const todayCircle = isToday ? 'inline-flex items-center justify-center w-7 h-7 rounded-full artistic-btn text-white text-sm font-black' : 'text-sm font-bold';
+
+                cells += `<div class="min-h-[100px] p-1.5 border-b border-r border-gray-200 ${dimClass} ${cursorClass}" ${clickAttr}>
+                    <span class="${todayCircle} mb-1">${d.getDate()}</span>
+                    <div class="space-y-0.5 mt-0.5">${pills}</div>
+                </div>`;
+            }
+
+            let html = navHeader;
+            html += `<div class="rounded-2xl shadow-lg border border-gray-200/60 bg-white overflow-hidden">
+                <div style="display:grid; grid-template-columns:repeat(7,1fr);">
+                    ${dayHeaders}
+                    ${cells}
+                </div>
+            </div></div>`;
+            container.innerHTML = html;
+            document.getElementById('cal-range-label').textContent = rangeLabel;
+        }
+
+        window.setCalendarView = function(view) {
+            AppState.calendarView = view;
+            const id = ++currentRenderId;
+            renderCalendarView(document.getElementById('content-area'), id);
+            lucide.createIcons();
+        }
+        window.navigateCalendar = function(dir) {
+            const d = new Date(AppState.calendarCurrentDate);
+            const v = AppState.calendarView || 'week';
+            if (v === 'day') d.setDate(d.getDate() + dir);
+            else if (v === 'week') d.setDate(d.getDate() + dir * 7);
+            else if (v === 'biweekly') d.setDate(d.getDate() + dir * 14);
+            else d.setMonth(d.getMonth() + dir);
+            AppState.calendarCurrentDate = d;
+            const id = ++currentRenderId;
+            renderCalendarView(document.getElementById('content-area'), id);
+            lucide.createIcons();
+        }
+        window.goToToday = function() {
+            AppState.calendarCurrentDate = new Date();
+            const id = ++currentRenderId;
+            renderCalendarView(document.getElementById('content-area'), id);
+            lucide.createIcons();
+        }
+
+        window.initiateBooking = function(date, time) {
+            const role = getSmartRole(AppState.currentUser.role);
+            let html = `<p class="mb-5 text-sm font-medium text-gray-500 bg-gray-50 p-3 rounded-xl border border-gray-100">Selected Slot: <strong class="text-gray-800">${date} at ${time}</strong></p>`;
+            
+            if(role === 'student') {
+                html += `
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Class Type</label>
+                        <select id="book-type" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium">
+                            <option value="lecture">Lecture</option>
+                            <option value="practice">Practice Session</option>
+                        </select>
+                    </div>
+                    <button id="btn-submit-book" onclick="submitBooking('${date}', '${time}')" class="w-full artistic-btn theme-text-on-primary py-3.5 rounded-xl font-bold flex items-center justify-center text-lg">Request Booking</button>
+                `;
+            } else if (['owner', 'teacher', 'employee', 'superadmin'].includes(role)) {
+                let students = (AppState.users || []).filter(u => getSmartRole(u.role) === 'student');
+                if (role === 'teacher') {
+                    students = students.filter(s => s.teacherId === AppState.currentUser.id);
+                }
+                
+                let studentOptions = students.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+                
+                html += `
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Class Type / Action</label>
+                        <select id="book-type" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium" onchange="document.getElementById('student-select-div').style.display = this.value === 'blocked' ? 'none' : 'block'">
+                            <option value="lecture">Lecture</option>
+                            <option value="practice">Practice Session</option>
+                            <option value="special">Special Session</option>
+                            <option value="blocked">Block Slot (Unavailable)</option>
+                        </select>
+                    </div>
+                    <div id="student-select-div" class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Student</label>
+                        <select id="book-student" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium">
+                            ${studentOptions}
+                        </select>
+                    </div>
+                    <button id="btn-submit-book" onclick="submitBooking('${date}', '${time}')" class="w-full artistic-btn theme-text-on-primary py-3.5 rounded-xl font-bold flex items-center justify-center transition text-lg">Save Slot</button>
+                `;
+            } else {
+                html += `<p class="text-red-500 font-medium p-4 bg-red-50 rounded-xl">You do not have permission to initiate bookings.</p>`;
+            }
+
+            document.getElementById('booking-form-content').innerHTML = html;
+            document.getElementById('modal-title').textContent = "New Booking";
+            document.getElementById('booking-modal').classList.add('active');
+        }
+
+        window.submitBooking = async function(date, time) {
+            const btn = document.getElementById('btn-submit-book');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5 mr-2"></i> Saving...`;
+                btn.disabled = true;
+                lucide.createIcons();
+            }
+
+            const type = document.getElementById('book-type').value;
+            const role = getSmartRole(AppState.currentUser.role);
+            let studentId = null;
+            let teacherId = null;
+            let status = 'pending';
+
+            if(role === 'student') {
+                studentId = AppState.currentUser.id;
+                teacherId = AppState.currentUser.teacherId;
+            } else {
+                if(type !== 'blocked') {
+                    studentId = document.getElementById('book-student').value;
+                    const studentUser = (AppState.users || []).find(u => u.id === studentId);
+                    teacherId = studentUser ? studentUser.teacherId : AppState.currentUser.id;
+                } else {
+                    teacherId = AppState.currentUser.id; 
+                }
+                status = 'confirmed'; 
+            }
+
+            const data = { tenantId: AppState.currentTenant.id, teacherId, studentId, type, date, time, status };
+            
+            try {
+                const newBooking = await Server.addBooking(data);
+                if (!AppState.bookings) AppState.bookings = [];
+                AppState.bookings.push(newBooking);
+                
+                closeModal('booking-modal');
+                renderCalendarView(document.getElementById('content-area'), currentRenderId);
+                lucide.createIcons();
+            } catch (err) {
+                alert("Failed to book: " + err.message);
+                if (btn) {
+                    btn.textContent = "Try Again";
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        window.openBookingDetails = function(bookingId, event) {
+            event.stopPropagation();
+            if (!AppState.bookings) return;
+            const b = AppState.bookings.find(x => x.id === bookingId);
+            if(!b) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            const student = AppState.users ? AppState.users.find(u => u.id === b.studentId) : null;
+            
+            let html = `
+                <div class="space-y-4 mb-8 bg-gray-50/50 p-5 rounded-2xl border border-gray-100">
+                    <p class="flex justify-between border-b border-gray-200 pb-2"><strong class="text-gray-500 uppercase text-xs tracking-wider font-bold">Type</strong> <span class="capitalize font-bold text-gray-800">${b.type}</span></p>
+                    <p class="flex justify-between border-b border-gray-200 pb-2"><strong class="text-gray-500 uppercase text-xs tracking-wider font-bold">Date & Time</strong> <span class="font-bold text-gray-800">${b.date} at ${b.time}</span></p>
+                    <p class="flex justify-between pb-1 border-b border-gray-200 pb-2"><strong class="text-gray-500 uppercase text-xs tracking-wider font-bold">Status</strong> <span class="uppercase text-[10px] font-black tracking-widest px-3 py-1 rounded-full bg-white shadow-sm border border-gray-200">${b.status}</span></p>
+                    ${student ? `<p class="flex flex-col pt-1"><strong class="text-gray-500 uppercase text-xs tracking-wider font-bold mb-1">Student</strong> <span class="font-bold text-lg text-gray-800">${student.name}</span> <span class="text-sm text-gray-500">${student.phone}</span></p>` : ''}
+                </div>
+            `;
+
+            const isStaff = ['owner', 'teacher', 'employee'].includes(role);
+            const isOwnBooking = b.studentId === AppState.currentUser.id;
+            const isTerminal = ['completed', 'rejected', 'cancelled'].includes(b.status);
+
+            // Primary action buttons (confirm/reject/complete)
+            if (isStaff && b.status === 'pending') {
+                html += `
+                    <div class="flex space-x-4 border-t border-gray-100 pt-6">
+                        <button onclick="updateBooking('${b.id}', 'confirmed')" class="flex-1 bg-gradient-to-br from-green-400 to-green-600 shadow-[0_4px_15px_rgba(34,197,94,0.3)] hover:shadow-[0_6px_20px_rgba(34,197,94,0.4)] hover:-translate-y-1 text-white py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">Confirm</button>
+                        <button onclick="updateBooking('${b.id}', 'rejected')" class="flex-1 bg-gradient-to-br from-red-400 to-red-600 shadow-[0_4px_15px_rgba(239,68,68,0.3)] hover:shadow-[0_6px_20px_rgba(239,68,68,0.4)] hover:-translate-y-1 text-white py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">Reject</button>
+                    </div>
+                `;
+            } else if (isStaff && b.status === 'confirmed') {
+                html += `
+                    <div class="flex space-x-4 border-t border-gray-100 pt-6">
+                        <button onclick="updateBooking('${b.id}', 'completed')" class="flex-1 bg-gradient-to-br from-gray-600 to-gray-800 shadow-[0_4px_15px_rgba(75,85,99,0.3)] hover:shadow-[0_6px_20px_rgba(75,85,99,0.4)] hover:-translate-y-1 text-white py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">Mark Completed</button>
+                    </div>
+                `;
+            }
+
+            // Cancel button
+            const canCancel = (isStaff && (b.status === 'pending' || b.status === 'confirmed'))
+                || (role === 'student' && b.status === 'pending' && isOwnBooking);
+            if (canCancel) {
+                html += `
+                    <div class="mt-3">
+                        <button onclick="updateBooking('${b.id}', 'cancelled')" class="w-full py-2.5 rounded-xl font-bold text-sm border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition">Cancel Booking</button>
+                    </div>
+                `;
+            }
+
+            // Rebook button
+            const canRebook = isTerminal && (isStaff || isOwnBooking);
+            if (canRebook) {
+                html += `
+                    <div class="mt-3">
+                        <button onclick="openRebookForm('${b.id}')" class="w-full py-2.5 rounded-xl font-bold text-sm border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 transition">Rebook Session</button>
+                    </div>
+                `;
+            }
+
+            if(student && student.phone && role !== 'student') {
+                const msg = encodeURIComponent(`Hi ${student.name}, regarding your ${b.type} class on ${b.date} at ${b.time}, the status is currently: ${b.status}.`);
+                html += `
+                    <div class="mt-4">
+                        <a href="https://wa.me/${student.phone}?text=${msg}" target="_blank" class="w-full flex items-center justify-center space-x-2 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 py-3 rounded-xl font-bold transition shadow-sm hover:shadow">
+                            <i data-lucide="message-circle" class="h-5 w-5"></i>
+                            <span>Message Student</span>
+                        </a>
+                    </div>
+                `;
+            }
+
+            document.getElementById('booking-form-content').innerHTML = html;
+            document.getElementById('modal-title').textContent = "Session Details";
+            document.getElementById('booking-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.updateBooking = async function(id, status) {
+            const b = AppState.bookings.find(x => x.id === id);
+            if(b) b.status = status;
+
+            closeModal('booking-modal');
+            renderCalendarView(document.getElementById('content-area'), currentRenderId);
+            lucide.createIcons();
+
+            try {
+                await Server.updateBookingStatus(id, status);
+            } catch(err) {
+                console.error("Failed server sync:", err);
+            }
+        }
+
+        window.openRebookForm = function(bookingId) {
+            const b = AppState.bookings.find(x => x.id === bookingId);
+            if (!b) return;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const origTime = parseTimeStr(b.time) || '09:00';
+            const timeOptions = [];
+            for (let h = 9; h <= 18; h++) {
+                const t = `${String(h).padStart(2,'0')}:00`;
+                timeOptions.push(`<option value="${t}"${t === origTime ? ' selected' : ''}>${t}</option>`);
+            }
+            const html = `
+                <div class="mb-5 text-sm font-medium text-gray-500 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    Rebooking: <strong class="text-gray-800 capitalize">${b.type}</strong>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">New Date</label>
+                        <input type="date" id="rebook-date" min="${todayStr}" value="${todayStr}" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Time</label>
+                        <select id="rebook-time" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm font-medium">
+                            ${timeOptions.join('')}
+                        </select>
+                    </div>
+                    <button onclick="submitRebook('${bookingId}')" class="w-full artistic-btn text-white py-3 rounded-xl font-bold text-sm uppercase tracking-wider mt-2">Confirm Rebook</button>
+                </div>
+            `;
+            document.getElementById('booking-form-content').innerHTML = html;
+            document.getElementById('modal-title').textContent = 'Rebook Session';
+        }
+
+        window.submitRebook = async function(originalBookingId) {
+            const orig = AppState.bookings.find(x => x.id === originalBookingId);
+            if (!orig) return;
+            const dateVal = document.getElementById('rebook-date').value;
+            const timeVal = document.getElementById('rebook-time').value;
+            if (!dateVal || !timeVal) { alert('Please select a date and time.'); return; }
+            const role = getSmartRole(AppState.currentUser.role);
+            const isStaff = ['owner','teacher','employee'].includes(role);
+            const data = {
+                tenantId: orig.tenantId,
+                teacherId: orig.teacherId,
+                studentId: orig.studentId,
+                type: orig.type,
+                date: dateVal,
+                time: timeVal,
+                status: isStaff ? 'confirmed' : 'pending'
+            };
+            try {
+                const newBooking = await Server.addBooking(data);
+                AppState.bookings.push(newBooking);
+                closeModal('booking-modal');
+                const id = ++currentRenderId;
+                renderCalendarView(document.getElementById('content-area'), id);
+                lucide.createIcons();
+            } catch(err) {
+                alert('Failed to rebook: ' + err.message);
+            }
+        }
+
+        function renderLedgerView(container, myRenderId) {
+            if(myRenderId && myRenderId !== currentRenderId) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            
+            try {
+                // O(1) Data Grouping optimization
+                const bookingMapByStudent = {};
+                (AppState.bookings || []).forEach(b => {
+                    if(b.status === 'completed') {
+                        if(!bookingMapByStudent[b.studentId]) bookingMapByStudent[b.studentId] = [];
+                        bookingMapByStudent[b.studentId].push(b);
+                    }
+                });
+
+                const paymentMapByStudent = {};
+                (AppState.payments || []).forEach(p => {
+                    if(!paymentMapByStudent[p.studentId]) paymentMapByStudent[p.studentId] = [];
+                    paymentMapByStudent[p.studentId].push(p);
+                });
+
+                const students = (AppState.users || []).filter(u => getSmartRole(u.role) === 'student');
+                
+                const fullLedger = students.map(student => {
+                    const studentBookings = bookingMapByStudent[student.id] || [];
+                    
+                    let totalDue = 0;
+                    let classCounts = { lecture: 0, practice: 0, special: 0 };
+
+                    studentBookings.forEach(b => {
+                        let rate = student.rates[b.type] || 0;
+                        totalDue += rate;
+                        if (classCounts[b.type] !== undefined) classCounts[b.type]++;
+                    });
+
+                    const studentPayments = paymentMapByStudent[student.id] || [];
+                    const totalPaid = studentPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+                    return {
+                        student: student,
+                        classCounts: classCounts,
+                        totalBilled: totalDue,
+                        totalPaid: totalPaid,
+                        balanceDue: totalDue - totalPaid
+                    };
+                });
+
+                let ledgerData = [];
+                if(role === 'student') {
+                    ledgerData = fullLedger.filter(l => l.student.id === AppState.currentUser.id);
+                } else if(role === 'teacher') {
+                    ledgerData = fullLedger.filter(l => l.student.teacherId === AppState.currentUser.id);
+                } else {
+                    ledgerData = fullLedger;
+                }
+
+                // Student view: show only the outstanding balance (or nothing if paid up)
+                if (role === 'student') {
+                    const item = ledgerData[0];
+                    const due = item ? item.balanceDue : 0;
+                    if (due <= 0) {
+                        container.innerHTML = `<div class="animate-fade-in flex flex-col items-center justify-center py-20 text-gray-400">
+                            <i data-lucide="check-circle" class="h-16 w-16 mb-4 opacity-50"></i>
+                            <p class="text-lg font-medium">You're all paid up!</p>
+                        </div>`;
+                    } else {
+                        container.innerHTML = `<div class="animate-fade-in flex justify-center pt-8">
+                            <div class="glass-panel rounded-3xl p-12 border-t-[6px] theme-border-primary relative overflow-hidden text-center max-w-sm w-full">
+                                <div class="absolute -right-10 -top-10 w-32 h-32 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] opacity-10 rounded-full blur-2xl"></div>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 relative z-10">Outstanding Balance</p>
+                                <p class="text-7xl font-black text-red-500 drop-shadow-[0_2px_8px_rgba(239,68,68,0.25)] relative z-10">$${due}</p>
+                                <p class="text-sm text-gray-400 mt-6 relative z-10">Please contact your teacher to arrange payment.</p>
+                            </div>
+                        </div>`;
+                    }
+                    return;
+                }
+
+                let html = `<div class="animate-fade-in grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">`;
+
+                if(ledgerData.length === 0) {
+                    html += `<div class="col-span-full flex flex-col items-center justify-center py-20 text-gray-400">
+                                <i data-lucide="inbox" class="h-16 w-16 mb-4 opacity-50"></i>
+                                <p class="text-lg font-medium">No financial data available yet.</p>
+                             </div>`;
+                }
+
+                ledgerData.forEach(item => {
+                    const student = item.student;
+                    const rates = student.rates;
+                    
+                    html += `
+                        <div class="glass-panel rounded-3xl p-8 border-t-[6px] theme-border-primary relative overflow-hidden group hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all duration-300 transform hover:-translate-y-1">
+                            <div class="absolute -right-10 -top-10 w-32 h-32 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] opacity-10 rounded-full blur-2xl group-hover:opacity-20 transition-opacity"></div>
+                            
+                            <div class="flex justify-between items-start mb-6 relative z-10">
+                                <div>
+                                    <h3 class="text-xl font-extrabold text-gray-800 tracking-tight">${student.name}</h3>
+                                    <p class="text-sm font-medium text-gray-500 mt-1 flex items-center"><i data-lucide="phone" class="h-3 w-3 mr-1"></i> ${student.phone}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Total Due</span>
+                                    <span class="text-3xl font-black tracking-tight ${item.balanceDue > 0 ? 'text-red-500 drop-shadow-[0_2px_4px_rgba(239,68,68,0.2)]' : 'text-green-500 drop-shadow-[0_2px_4px_rgba(34,197,94,0.2)]'}">
+                                        $${item.balanceDue}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white/50 backdrop-blur-sm p-5 rounded-2xl mb-6 text-sm space-y-3 shadow-inner border border-white/60 relative z-10">
+                                <div class="flex justify-between text-gray-600 border-b border-gray-200/60 pb-2">
+                                    <span class="font-medium">Lectures <span class="text-gray-400 text-xs ml-1">(${item.classCounts.lecture} × $${rates.lecture})</span></span>
+                                    <span class="font-bold text-gray-800">$${item.classCounts.lecture * rates.lecture}</span>
+                                </div>
+                                <div class="flex justify-between text-gray-600 border-b border-gray-200/60 pb-2">
+                                    <span class="font-medium">Practice <span class="text-gray-400 text-xs ml-1">(${item.classCounts.practice} × $${rates.practice})</span></span>
+                                    <span class="font-bold text-gray-800">$${item.classCounts.practice * rates.practice}</span>
+                                </div>
+                                <div class="flex justify-between text-gray-600 font-bold pt-1">
+                                    <span class="uppercase text-xs tracking-wider">Total Billed</span>
+                                    <span class="text-base text-gray-800">$${item.totalBilled}</span>
+                                </div>
+                                 <div class="flex justify-between font-bold">
+                                    <span class="uppercase text-xs tracking-wider text-gray-500">Total Paid</span>
+                                    <span class="text-green-500 text-base">-$${item.totalPaid}</span>
+                                </div>
+                            </div>
+                    `;
+
+                    if(['owner', 'employee', 'teacher'].includes(role)) {
+                        const msg = encodeURIComponent(`Hi ${student.name}, your current outstanding balance is $${item.balanceDue}. Please arrange payment at your earliest convenience.`);
+                        html += `
+                            <div class="flex space-x-3 mt-4 relative z-10">
+                                <button onclick="openPaymentModal('${student.id}')" class="flex-1 bg-gradient-to-br from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200 text-blue-700 border border-blue-200 py-3 rounded-xl text-sm font-bold transition shadow-sm hover:shadow flex justify-center items-center">
+                                    <i data-lucide="plus-circle" class="h-4 w-4 mr-2"></i> Log Payment
+                                </button>
+                                <a href="https://wa.me/${student.phone}?text=${msg}" target="_blank" class="px-4 bg-gradient-to-br from-green-50 to-green-100 hover:from-green-100 hover:to-green-200 text-green-700 border border-green-200 rounded-xl transition shadow-sm hover:shadow flex items-center justify-center">
+                                    <i data-lucide="message-circle" class="h-5 w-5"></i>
+                                </a>
+                            </div>
+                        `;
+                    }
+
+                    html += `</div>`;
+                });
+
+                html += `</div></div>`;
+                container.innerHTML = html;
+            } catch (err) {
+                container.innerHTML = `<div class="glass-panel p-8 rounded-2xl text-red-600 font-medium shadow-sm animate-fade-in">Error loading ledger: ${err.message}</div>`;
+            }
+        }
+
+        window.openPaymentModal = function(studentId) {
+            AppState.selectedStudentForPayment = studentId;
+            document.getElementById('payment-amount').value = '';
+            document.getElementById('payment-modal').classList.add('active');
+        }
+
+        window.submitPayment = async function() {
+            const amount = parseFloat(document.getElementById('payment-amount').value);
+            if(!amount || amount <= 0) return alert("Enter valid amount");
+
+            const btn = document.getElementById('btn-submit-payment');
+            btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5 mr-2"></i> Saving...`;
+            btn.disabled = true;
+            lucide.createIcons();
+
+            try {
+                const now = new Date();
+                const localDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+                if(!AppState.payments) AppState.payments = [];
+                AppState.payments.push({
+                    id: 'temp_' + Date.now(),
+                    tenantId: AppState.currentTenant.id,
+                    studentId: AppState.selectedStudentForPayment,
+                    amount: amount,
+                    date: localDateStr
+                });
+
+                closeModal('payment-modal');
+                
+                const activeBtn = document.querySelector('#sidebar-nav button.theme-bg-primary') || document.querySelector('#sidebar-nav button.artistic-btn');
+                if (currentViewId === 'view-ledger' && activeBtn) {
+                    switchView('view-ledger', activeBtn);
+                }
+
+                await Server.addPayment({
+                    tenantId: AppState.currentTenant.id,
+                    studentId: AppState.selectedStudentForPayment,
+                    amount: amount
+                });
+            } catch (err) {
+                alert("Failed to save payment: " + err.message);
+            } finally {
+                if(document.getElementById('payment-modal').classList.contains('active')){
+                    btn.innerHTML = `Save Payment`;
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        function renderUsersView(container, myRenderId) {
+            if(myRenderId && myRenderId !== currentRenderId) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            let displayUsers = AppState.users || [];
+            
+            if (role === 'teacher') {
+                displayUsers = displayUsers.filter(u => getSmartRole(u.role) === 'student' && u.teacherId === AppState.currentUser.id);
+            }
+            
+            let html = `<div class="animate-fade-in">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-xl font-extrabold text-gray-800 tracking-tight">Manage Users</h3>
+                    ${['owner', 'teacher', 'superadmin'].includes(role) ? `
+                        <button onclick="openAddUserModal()" class="artistic-btn theme-text-on-primary px-5 py-2.5 rounded-xl font-bold flex items-center transition text-sm">
+                            <i data-lucide="user-plus" class="h-4 w-4 mr-2"></i> Add User
+                        </button>
+                    ` : ''}
+                </div>
+                <div class="glass-panel rounded-3xl overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200 border-b border-gray-100">
+                        <thead class="bg-gray-50/80 backdrop-blur-sm">
+                            <tr>
+                                <th class="px-8 py-4 text-left text-xs font-extrabold text-gray-500 uppercase tracking-widest">Name</th>
+                                <th class="px-8 py-4 text-left text-xs font-extrabold text-gray-500 uppercase tracking-widest">Role</th>
+                                <th class="px-8 py-4 text-left text-xs font-extrabold text-gray-500 uppercase tracking-widest">Contact</th>
+                                <th class="px-8 py-4 text-right text-xs font-extrabold text-gray-500 uppercase tracking-widest">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white/40 divide-y divide-gray-100">
+            `;
+
+            if (displayUsers.length === 0) {
+                html += `<tr><td colspan="4" class="px-8 py-8 text-center text-gray-500 font-medium">No users found.</td></tr>`;
+            }
+
+            displayUsers.forEach(u => {
+                let actionsHtml = '';
+                let canEdit = false;
+                if (role === 'owner' || role === 'superadmin') canEdit = true;
+                if (role === 'teacher' && getSmartRole(u.role) === 'student' && u.teacherId === AppState.currentUser.id) canEdit = true;
+
+                if (canEdit) {
+                    actionsHtml = `
+                        <div class="flex justify-end space-x-2">
+                            <button onclick="openEditUserModal('${u.id}')" class="text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 p-2.5 rounded-xl transition shadow-sm hover:shadow" title="Edit User">
+                                <i data-lucide="edit" class="h-4 w-4"></i>
+                            </button>
+                            <button onclick="openResetPasswordModal('${u.id}')" class="text-yellow-600 bg-yellow-50 hover:bg-yellow-100 border border-yellow-100 p-2.5 rounded-xl transition shadow-sm hover:shadow" title="Reset Password">
+                                <i data-lucide="key" class="h-4 w-4"></i>
+                            </button>
+                            <button onclick="openDeleteUserModal('${u.id}')" class="text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 p-2.5 rounded-xl transition shadow-sm hover:shadow" title="Delete User">
+                                <i data-lucide="trash" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                    `;
+                } else if (role === 'employee') {
+                    actionsHtml = `<span class="text-xs text-gray-400 italic">Read-only</span>`;
+                }
+
+                html += `
+                    <tr class="hover:bg-white/80 transition-colors">
+                        <td class="px-8 py-5 whitespace-nowrap font-bold text-gray-800">${u.name} <br><span class="text-xs font-normal text-gray-500">@${u.username}</span></td>
+                        <td class="px-8 py-5 whitespace-nowrap text-sm capitalize">
+                            <span class="bg-blue-50 text-blue-700 border border-blue-100 px-3 py-1 rounded-full text-xs font-bold tracking-wide">${u.role}</span>
+                        </td>
+                        <td class="px-8 py-5 whitespace-nowrap text-sm font-medium text-gray-600">${u.phone || '-'}</td>
+                        <td class="px-8 py-5 whitespace-nowrap text-right">${actionsHtml}</td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div></div>`;
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        window.openAddUserModal = function() {
+            document.getElementById('add-user-form').reset();
+            document.getElementById('edit-user-id').value = '';
+            document.getElementById('user-modal-title').textContent = "Add New User";
+            document.getElementById('new-user-password-group').style.display = 'block';
+            document.getElementById('new-user-password').required = true;
+            
+            const teachers = (AppState.users || []).filter(u => getSmartRole(u.role) === 'teacher' || getSmartRole(u.role) === 'owner');
+            const teacherSelect = document.getElementById('new-user-teacher');
+            teacherSelect.innerHTML = teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            
+            const roleSelect = document.getElementById('new-user-role');
+            if(getSmartRole(AppState.currentUser.role) === 'teacher') {
+                teacherSelect.value = AppState.currentUser.id;
+                teacherSelect.disabled = true; 
+                roleSelect.value = 'student';
+                roleSelect.disabled = true; 
+            } else {
+                teacherSelect.disabled = false;
+                roleSelect.disabled = false;
+            }
+
+            toggleStudentFields();
+            document.getElementById('user-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.openEditUserModal = function(id) {
+            const u = (AppState.users || []).find(x => x.id === id);
+            if(!u) return;
+
+            document.getElementById('edit-user-id').value = u.id;
+            document.getElementById('user-modal-title').textContent = "Edit User";
+            document.getElementById('new-user-name').value = u.name;
+            document.getElementById('new-user-username').value = u.username;
+            document.getElementById('new-user-phone').value = u.phone || '';
+            
+            document.getElementById('new-user-password-group').style.display = 'none';
+            document.getElementById('new-user-password').required = false;
+
+            const teachers = (AppState.users || []).filter(t => getSmartRole(t.role) === 'teacher' || getSmartRole(t.role) === 'owner');
+            const teacherSelect = document.getElementById('new-user-teacher');
+            teacherSelect.innerHTML = teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            
+            const roleSelect = document.getElementById('new-user-role');
+            roleSelect.value = getSmartRole(u.role);
+
+            if(getSmartRole(AppState.currentUser.role) === 'teacher') {
+                teacherSelect.value = AppState.currentUser.id;
+                teacherSelect.disabled = true; 
+                roleSelect.disabled = true; 
+            } else {
+                teacherSelect.value = u.teacherId || '';
+                teacherSelect.disabled = false;
+                roleSelect.disabled = false; 
+            }
+
+            if(getSmartRole(u.role) === 'student' && u.rates) {
+                document.getElementById('rate-lecture').value = u.rates.lecture;
+                document.getElementById('rate-practice').value = u.rates.practice;
+                document.getElementById('rate-special').value = u.rates.special;
+            }
+
+            toggleStudentFields();
+            document.getElementById('user-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.toggleStudentFields = function() {
+            const role = getSmartRole(document.getElementById('new-user-role').value);
+            document.getElementById('student-specific-fields').style.display = role === 'student' ? 'block' : 'none';
+        }
+
+        window.submitUser = async function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('edit-user-id').value;
+            const roleSelect = document.getElementById('new-user-role');
+            const role = roleSelect.value || 'student'; 
+            
+            let userData = {
+                name: document.getElementById('new-user-name').value,
+                username: document.getElementById('new-user-username').value,
+                phone: document.getElementById('new-user-phone').value,
+                role: role,
+                tenantId: AppState.currentTenant ? AppState.currentTenant.id : null
+            };
+
+            if (!editId) {
+                userData.password = document.getElementById('new-user-password').value;
+            }
+
+            if (getSmartRole(role) === 'student') {
+                userData.teacherId = getSmartRole(AppState.currentUser.role) === 'teacher' ? AppState.currentUser.id : document.getElementById('new-user-teacher').value;
+                userData.rates = {
+                    lecture: parseFloat(document.getElementById('rate-lecture').value) || 0,
+                    practice: parseFloat(document.getElementById('rate-practice').value) || 0,
+                    special: parseFloat(document.getElementById('rate-special').value) || 0
+                };
+            }
+
+            const btn = document.getElementById('btn-submit-user');
+            btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5 mr-2"></i> Saving...`;
+            btn.disabled = true;
+            lucide.createIcons();
+
+            try {
+                if (editId) {
+                    await Server.updateUser(editId, userData);
+                    if (!AppState.users) AppState.users = [];
+                    const index = AppState.users.findIndex(u => u.id === editId);
+                    if(index !== -1) AppState.users[index] = { ...AppState.users[index], ...userData };
+                } else {
+                    const newUser = await Server.addUser(userData);
+                    if (AppState.currentTenant) {
+                        if (!AppState.users) AppState.users = [];
+                        AppState.users.push(newUser);
+                    }
+                }
+                
+                closeModal('user-modal');
+                renderUsersView(document.getElementById('content-area'));
+            } catch (err) {
+                alert("Error saving user: " + err.message);
+            } finally {
+                btn.innerHTML = `Save User`;
+                btn.disabled = false;
+            }
+        }
+
+        window.openDeleteUserModal = function(userId) {
+            document.getElementById('delete-user-id').value = userId;
+            document.getElementById('delete-user-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.confirmDeleteUser = async function() {
+            const userId = document.getElementById('delete-user-id').value;
+            const btn = document.getElementById('btn-confirm-delete');
+            
+            btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5"></i>`;
+            btn.disabled = true;
+            lucide.createIcons();
+
+            try {
+                AppState.users = (AppState.users || []).filter(u => u.id !== userId);
+                renderUsersView(document.getElementById('content-area'));
+                
+                await Server.deleteUser(userId);
+                closeModal('delete-user-modal');
+            } catch(err) {
+                alert("Error deleting user: " + err.message);
+            } finally {
+                btn.innerHTML = `Delete`;
+                btn.disabled = false;
+            }
+        }
+
+        async function renderTenantsView(container, renderId) {
+            try {
+                if(renderId && renderId !== currentRenderId) return; 
+                const tenants = AppState.tenants || []; 
+                
+                let html = `<div class="animate-fade-in">
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-xl font-extrabold text-gray-800 tracking-tight">Managed Businesses</h3>
+                        <button onclick="openAddTenantModal()" class="artistic-btn theme-text-on-primary px-5 py-2.5 rounded-xl font-bold flex items-center transition text-sm">
+                            <i data-lucide="building" class="h-4 w-4 mr-2"></i> Add Business
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">`;
+                
+                if (tenants.length === 0) {
+                    html += `<div class="col-span-full flex flex-col items-center justify-center py-20 text-gray-400">
+                                <i data-lucide="building" class="h-16 w-16 mb-4 opacity-50"></i>
+                                <p class="text-lg font-medium">No businesses registered yet.</p>
+                             </div>`;
+                }
+
+                tenants.forEach(t => {
+                    const ownerText = t.owner ? `${t.owner.name} (@${t.owner.username})` : 'Unknown Owner';
+                    
+                    html += `
+                        <div class="glass-panel rounded-3xl p-8 border-t-[6px] relative overflow-hidden group hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between" style="border-color: ${t.branding?.primary || '#ccc'}">
+                            <div class="absolute -right-10 -top-10 w-32 h-32 opacity-10 rounded-full blur-2xl group-hover:opacity-20 transition-opacity" style="background: linear-gradient(to bottom right, ${t.branding?.primary || '#ccc'}, ${t.branding?.secondary || '#999'})"></div>
+                            
+                            <div>
+                                <h3 class="font-extrabold text-2xl text-gray-800 tracking-tight mb-6 relative z-10">${t.name}</h3>
+                                <div class="flex space-x-3 mb-6 relative z-10">
+                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-[0_4px_15px_rgba(0,0,0,0.1)]" style="background: linear-gradient(135deg, ${t.branding?.primary || '#ccc'}, ${t.branding?.secondary || '#999'})">${t.logoText || 'N'}</div>
+                                    <div class="w-12 h-12 rounded-xl shadow-inner border border-gray-100" style="background-color: ${t.branding?.secondary || '#999'}"></div>
+                                </div>
+                                <div class="bg-gray-50/80 backdrop-blur border border-gray-100 p-4 rounded-xl relative z-10 mb-4">
+                                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Owner</p>
+                                    <p class="text-sm font-semibold text-gray-700 truncate">${ownerText}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-3 pt-2 relative z-10 border-t border-gray-100 mt-2">
+                                <button onclick="openEditTenantModal('${t.id}')" class="flex-1 bg-white hover:bg-blue-50 text-blue-600 border border-blue-100 py-2.5 rounded-xl text-sm font-bold transition shadow-sm hover:shadow flex justify-center items-center">
+                                    <i data-lucide="edit" class="h-4 w-4 mr-2"></i> Edit
+                                </button>
+                                <button onclick="deleteTenant('${t.id}')" class="flex-1 bg-white hover:bg-red-50 text-red-600 border border-red-100 py-2.5 rounded-xl text-sm font-bold transition shadow-sm hover:shadow flex justify-center items-center">
+                                    <i data-lucide="trash" class="h-4 w-4 mr-2"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div></div>`;
+                container.innerHTML = html;
+                lucide.createIcons();
+            } catch (err) {
+                if(renderId === currentRenderId) {
+                    container.innerHTML = `<div class="glass-panel p-8 rounded-2xl text-red-600 font-medium shadow-sm animate-fade-in">Could not load tenants. Error: ${err.message}</div>`;
+                }
+            }
+        }
+
+        window.openAddTenantModal = function() {
+            document.getElementById('add-tenant-form').reset();
+            document.getElementById('edit-tenant-id').value = '';
+            document.getElementById('edit-owner-id').value = '';
+            document.getElementById('tenant-modal-title').textContent = "Register Business & Owner";
+            document.getElementById('new-tenant-password-group').style.display = 'block';
+            document.getElementById('new-tenant-password').required = true;
+            document.getElementById('tenant-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.openEditTenantModal = function(id) {
+            const t = AppState.tenants.find(x => x.id === id);
+            if(!t) return;
+
+            document.getElementById('edit-tenant-id').value = t.id;
+            if(t.owner) document.getElementById('edit-owner-id').value = t.owner.id;
+            
+            document.getElementById('tenant-modal-title').textContent = "Edit Business & Owner";
+            document.getElementById('new-tenant-name').value = t.name;
+            document.getElementById('new-tenant-logo').value = t.logoText;
+            document.getElementById('new-tenant-primary').value = t.branding.primary;
+            document.getElementById('new-tenant-secondary').value = t.branding.secondary;
+            document.getElementById('new-tenant-font').value = t.branding.font;
+            
+            if(t.owner) {
+                document.getElementById('new-tenant-owner-name').value = t.owner.name;
+                document.getElementById('new-tenant-owner-phone').value = t.owner.phone || '';
+                document.getElementById('new-tenant-username').value = t.owner.username;
+            }
+
+            document.getElementById('new-tenant-password-group').style.display = 'none';
+            document.getElementById('new-tenant-password').required = false;
+
+            document.getElementById('tenant-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        window.submitTenant = async function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('edit-tenant-id').value;
+            const ownerId = document.getElementById('edit-owner-id').value;
+
+            const tenantData = {
+                name: document.getElementById('new-tenant-name').value,
+                logoText: document.getElementById('new-tenant-logo').value.toUpperCase(),
+                primaryColor: document.getElementById('new-tenant-primary').value,
+                secondaryColor: document.getElementById('new-tenant-secondary').value,
+                font: document.getElementById('new-tenant-font').value,
+                ownerId: ownerId, 
+                ownerName: document.getElementById('new-tenant-owner-name').value,
+                ownerPhone: document.getElementById('new-tenant-owner-phone').value,
+                ownerUsername: document.getElementById('new-tenant-username').value,
+            };
+
+            if (!editId) {
+                tenantData.ownerPassword = document.getElementById('new-tenant-password').value;
+            }
+
+            const btn = document.getElementById('btn-submit-tenant');
+            btn.innerHTML = `<i data-lucide="loader" class="animate-spin h-5 w-5 mr-2"></i> Saving...`;
+            btn.disabled = true;
+            lucide.createIcons();
+
+            try {
+                if (editId) {
+                    await Server.updateTenant(editId, tenantData);
+                } else {
+                    await Server.addTenant(tenantData);
+                }
+                
+                closeModal('tenant-modal');
+                await syncData();
+            } catch (err) {
+                alert("Error saving business: " + err.message);
+            } finally {
+                btn.innerHTML = `Save Business`;
+                btn.disabled = false;
+            }
+        }
+
+        window.deleteTenant = async function(tenantId) {
+            if(!confirm("CRITICAL WARNING: This will permanently delete the Business, its Owner, ALL Users, ALL Bookings, and ALL Payments attached to it. Type 'CONFIRM' to proceed.")) return;
+            const check = prompt("Type 'CONFIRM' to definitively delete this business.");
+            if(check !== "CONFIRM") return;
+
+            try {
+                AppState.tenants = (AppState.tenants || []).filter(t => t.id !== tenantId);
+                const activeBtn = document.querySelector('#sidebar-nav button.artistic-btn');
+                if (activeBtn) switchView('view-tenants', activeBtn);
+
+                await Server.deleteTenant(tenantId);
+            } catch(err) {
+                alert("Error deleting business: " + err.message);
+            }
+        }
+
+        // --- Knowledge Base Helpers ---
+        function getYouTubeId(url) {
+            if (!url) return null;
+            const watchMatch = url.match(/[?&]v=([^&#]+)/);
+            if (watchMatch) return watchMatch[1];
+            const shortMatch = url.match(/youtu\.be\/([^?&#]+)/);
+            if (shortMatch) return shortMatch[1];
+            return null;
+        }
+
+        function detectResourceType(url) {
+            if (!url || !url.trim()) return 'note';
+            const u = url.trim().toLowerCase();
+            if (getYouTubeId(url)) return 'youtube';
+            if (u.includes('docs.google.com') || u.includes('drive.google.com') || u.includes('sheets.google.com') || u.includes('slides.google.com')) return 'gdocs';
+            return 'url';
+        }
+
+        function renderKnowledgeBaseView(container, myRenderId) {
+            if (myRenderId && myRenderId !== currentRenderId) return;
+            const role = getSmartRole(AppState.currentUser.role);
+            const isStaff = role === 'owner' || role === 'teacher';
+            const resources = AppState.resources || [];
+
+            function buildResourceCard(r, showDelete) {
+                const ytId = r.type === 'youtube' ? getYouTubeId(r.url) : null;
+                const truncContent = (r.content || '').length > 120 ? (r.content || '').substring(0, 120) + '…' : (r.content || '');
+
+                let typeBadge = '';
+                if (r.type === 'youtube') typeBadge = `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">YouTube</span>`;
+                else if (r.type === 'gdocs') typeBadge = `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Google Doc</span>`;
+                else if (r.type === 'url') typeBadge = `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Link</span>`;
+                else typeBadge = `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Note</span>`;
+
+                let assignedLabel = '';
+                if (r.assignedTo === 'all') {
+                    assignedLabel = `<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">All Students</span>`;
+                } else if (Array.isArray(r.assignedTo)) {
+                    const names = r.assignedTo.map(sid => {
+                        const u = (AppState.users || []).find(x => x.id === sid);
+                        return u ? u.name.split(' ')[0] : sid;
+                    }).join(', ');
+                    assignedLabel = `<span class="text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-medium">${names || 'No students'}</span>`;
+                }
+
+                let mediaSection = '';
+                if (ytId) {
+                    mediaSection = `<a href="${r.url}" target="_blank" rel="noopener" class="block w-full overflow-hidden rounded-t-2xl">
+                        <img src="https://img.youtube.com/vi/${ytId}/mqdefault.jpg" class="w-full object-cover h-40" alt="${r.title}">
+                    </a>`;
+                }
+
+                let linkSection = '';
+                if (r.url && r.type !== 'youtube') {
+                    const iconName = r.type === 'gdocs' ? 'file-text' : 'link';
+                    linkSection = `<a href="${r.url}" target="_blank" rel="noopener" class="flex items-center gap-1.5 text-sm text-blue-600 hover:underline mt-1 truncate">
+                        <i data-lucide="${iconName}" class="h-3.5 w-3.5 flex-shrink-0"></i>
+                        <span class="truncate">${r.url}</span>
+                    </a>`;
+                }
+
+                let noteSection = '';
+                if (r.type === 'note' && truncContent) {
+                    noteSection = `<p class="text-sm text-gray-600 mt-1 whitespace-pre-line">${truncContent}</p>`;
+                } else if (r.type !== 'note' && r.content) {
+                    noteSection = `<p class="text-xs text-gray-500 mt-1">${r.content.substring(0, 80)}${r.content.length > 80 ? '…' : ''}</p>`;
+                }
+
+                const deleteBtn = showDelete
+                    ? `<button onclick="deleteResource('${r.id}')" class="text-xs text-red-500 hover:text-red-700 flex items-center gap-1 transition"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Delete</button>`
+                    : '';
+
+                return `
+                    <div class="glass-panel rounded-2xl overflow-hidden flex flex-col animate-fade-in shadow-sm">
+                        ${mediaSection}
+                        <div class="p-4 flex flex-col gap-2 flex-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-semibold text-gray-800 text-sm leading-snug">${r.title}</h3>
+                                ${typeBadge}
+                            </div>
+                            ${linkSection}
+                            ${noteSection}
+                            <div class="flex items-center justify-between mt-auto pt-2 border-t border-gray-100">
+                                ${assignedLabel}
+                                ${deleteBtn}
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            if (isStaff) {
+                let visibleResources = resources;
+                if (role === 'teacher') {
+                    visibleResources = resources.filter(r => r.teacherId === AppState.currentUser.id);
+                }
+
+                const cardsHtml = visibleResources.length > 0
+                    ? visibleResources.map(r => buildResourceCard(r, true)).join('')
+                    : `<div class="col-span-full glass-panel rounded-2xl p-10 text-center text-gray-400">
+                           <i data-lucide="book-open" class="h-10 w-10 mx-auto mb-3 opacity-40"></i>
+                           <p class="font-medium">No resources yet.</p>
+                           <p class="text-sm mt-1">Click "Add Resource" to share learning materials with your students.</p>
+                       </div>`;
+
+                container.innerHTML = `
+                    <div class="space-y-6 animate-fade-in">
+                        <div class="flex items-center justify-between">
+                            <p class="text-gray-500 text-sm">${visibleResources.length} resource${visibleResources.length !== 1 ? 's' : ''}</p>
+                            <button onclick="openAddResourceModal()" class="artistic-btn theme-text-on-primary px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2">
+                                <i data-lucide="plus" class="h-4 w-4"></i> Add Resource
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            ${cardsHtml}
+                        </div>
+                    </div>`;
+            } else {
+                // Student view
+                const myTeacherId = AppState.currentUser.teacherId;
+                const visibleResources = resources.filter(r => {
+                    if (myTeacherId && r.teacherId !== myTeacherId) return false;
+                    if (r.assignedTo === 'all') return true;
+                    if (Array.isArray(r.assignedTo)) return r.assignedTo.includes(AppState.currentUser.id);
+                    return false;
+                });
+
+                // Group by teacher
+                const byTeacher = {};
+                visibleResources.forEach(r => {
+                    if (!byTeacher[r.teacherId]) byTeacher[r.teacherId] = [];
+                    byTeacher[r.teacherId].push(r);
+                });
+
+                if (visibleResources.length === 0) {
+                    container.innerHTML = `
+                        <div class="glass-panel rounded-2xl p-10 text-center text-gray-400 animate-fade-in">
+                            <i data-lucide="book-open" class="h-10 w-10 mx-auto mb-3 opacity-40"></i>
+                            <p class="font-medium">No resources assigned yet.</p>
+                            <p class="text-sm mt-1">Your teacher hasn't shared any materials yet.</p>
+                        </div>`;
+                } else {
+                    const sectionsHtml = Object.entries(byTeacher).map(([teacherId, tResources]) => {
+                        const teacher = (AppState.users || []).find(u => u.id === teacherId);
+                        const teacherName = teacher ? teacher.name : 'Your Teacher';
+                        const cardsHtml = tResources.map(r => buildResourceCard(r, false)).join('');
+                        return `
+                            <div>
+                                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">${teacherName}</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cardsHtml}</div>
+                            </div>`;
+                    }).join('');
+
+                    container.innerHTML = `<div class="space-y-8 animate-fade-in">${sectionsHtml}</div>`;
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- Knowledge Base Modal ---
+        window.openAddResourceModal = function() {
+            const myStudents = (AppState.users || []).filter(u => {
+                const r = getSmartRole(u.role);
+                if (r !== 'student') return false;
+                const role = getSmartRole(AppState.currentUser.role);
+                if (role === 'teacher') return u.teacherId === AppState.currentUser.id;
+                return true; // owner sees all students
+            });
+
+            const studentCheckboxes = myStudents.map(s => `
+                <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer py-1">
+                    <input type="checkbox" class="kb-student-check rounded" value="${s.id}">
+                    ${s.name}
+                </label>`).join('') || '<p class="text-sm text-gray-400">No students found.</p>';
+
+            const html = `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Title <span class="text-red-500">*</span></label>
+                        <input type="text" id="kb-title" placeholder="e.g. Chapter 3 Notes" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">URL <span class="text-gray-400 font-normal">(YouTube, Google Doc, or any link)</span></label>
+                        <input type="text" id="kb-url" placeholder="https://..." oninput="onKbUrlInput()" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm text-sm">
+                        <div id="kb-type-badge" class="mt-2 hidden">
+                            <span id="kb-type-label" class="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Note</span>
+                        </div>
+                        <div id="kb-yt-preview" class="mt-2 hidden">
+                            <img id="kb-yt-thumb" src="" class="rounded-xl h-28 object-cover" alt="YouTube preview">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Note / Description <span class="text-gray-400 font-normal">(optional)</span></label>
+                        <textarea id="kb-content" rows="3" placeholder="Add a note or description…" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition shadow-sm text-sm resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Assign to</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                <input type="radio" name="kb-assign" value="all" checked> All my students
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                <input type="radio" name="kb-assign" value="specific" onchange="document.getElementById('kb-specific-students').classList.toggle('hidden', this.value!=='specific')"> Specific students
+                            </label>
+                        </div>
+                        <div id="kb-specific-students" class="hidden mt-3 pl-4 space-y-1 max-h-40 overflow-y-auto border border-gray-100 rounded-xl p-3 bg-gray-50">
+                            ${studentCheckboxes}
+                        </div>
+                    </div>
+                    <button onclick="submitAddResource()" class="w-full artistic-btn theme-text-on-primary py-3 rounded-xl font-bold text-sm uppercase tracking-wider mt-2">Add Resource</button>
+                </div>`;
+
+            document.getElementById('booking-form-content').innerHTML = html;
+            document.getElementById('modal-title').textContent = 'Add Resource';
+            document.getElementById('booking-modal').classList.add('active');
+            lucide.createIcons();
+        };
+
+        window.onKbUrlInput = function() {
+            const url = (document.getElementById('kb-url').value || '').trim();
+            const typeBadgeEl = document.getElementById('kb-type-badge');
+            const typeLabelEl = document.getElementById('kb-type-label');
+            const ytPreviewEl = document.getElementById('kb-yt-preview');
+            const ytThumbEl   = document.getElementById('kb-yt-thumb');
+
+            if (!url) {
+                typeBadgeEl.classList.add('hidden');
+                ytPreviewEl.classList.add('hidden');
+                return;
+            }
+
+            const type = detectResourceType(url);
+            typeBadgeEl.classList.remove('hidden');
+
+            const badgeMap = {
+                youtube: 'bg-red-100 text-red-700',
+                gdocs:   'bg-blue-100 text-blue-700',
+                url:     'bg-purple-100 text-purple-700',
+                note:    'bg-gray-100 text-gray-600'
+            };
+            const labelMap = { youtube: 'YouTube', gdocs: 'Google Doc', url: 'Link', note: 'Note' };
+            typeLabelEl.className = `text-xs font-bold px-2 py-0.5 rounded-full ${badgeMap[type] || badgeMap.note}`;
+            typeLabelEl.textContent = labelMap[type] || 'Note';
+
+            if (type === 'youtube') {
+                const ytId = getYouTubeId(url);
+                if (ytId) {
+                    ytThumbEl.src = `https://img.youtube.com/vi/${ytId}/mqdefault.jpg`;
+                    ytPreviewEl.classList.remove('hidden');
+                } else {
+                    ytPreviewEl.classList.add('hidden');
+                }
+            } else {
+                ytPreviewEl.classList.add('hidden');
+            }
+        };
+
+        window.submitAddResource = async function() {
+            const title = (document.getElementById('kb-title').value || '').trim();
+            const url   = (document.getElementById('kb-url').value || '').trim();
+            const content = (document.getElementById('kb-content').value || '').trim();
+
+            if (!title) { alert('Please enter a title.'); return; }
+
+            const type = detectResourceType(url);
+            if (type !== 'note' && !url) { alert('Please enter a URL, or leave URL empty and write a note instead.'); return; }
+
+            const assignRadio = document.querySelector('input[name="kb-assign"]:checked');
+            const assignMode = assignRadio ? assignRadio.value : 'all';
+            let assignedTo = 'all';
+            if (assignMode === 'specific') {
+                const checked = Array.from(document.querySelectorAll('.kb-student-check:checked')).map(el => el.value);
+                if (checked.length === 0) { alert('Please select at least one student, or choose "All my students".'); return; }
+                assignedTo = checked;
+            }
+
+            const tempId = 'temp-' + Date.now();
+            const resourceData = {
+                id: tempId,
+                tenantId: AppState.currentTenant.id,
+                teacherId: AppState.currentUser.id,
+                title,
+                type,
+                url: url || null,
+                content: content || null,
+                assignedTo,
+                createdAt: new Date().toISOString()
+            };
+
+            AppState.resources = [...(AppState.resources || []), resourceData];
+            closeModal('booking-modal');
+            const activeBtn = document.querySelector('#sidebar-nav button.artistic-btn');
+            switchView('view-kb', activeBtn);
+
+            try {
+                const result = await Server.addResource(resourceData);
+                if (result && result.id) {
+                    const idx = AppState.resources.findIndex(r => r.id === tempId);
+                    if (idx !== -1) {
+                        AppState.resources[idx] = { ...AppState.resources[idx], id: result.id };
+                    }
+                }
+            } catch(err) {
+                console.error('addResource failed:', err);
+            }
+        };
+
+        window.deleteResource = async function(resourceId) {
+            if (!confirm('Delete this resource?')) return;
+            AppState.resources = (AppState.resources || []).filter(r => r.id !== resourceId);
+            const activeBtn = document.querySelector('#sidebar-nav button.artistic-btn');
+            switchView('view-kb', activeBtn);
+            try {
+                await Server.deleteResource(resourceId);
+            } catch(err) {
+                console.error('deleteResource failed:', err);
+            }
+        };
+    </script>
+</body>
+</html>
